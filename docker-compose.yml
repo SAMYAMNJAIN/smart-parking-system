@@ -1,0 +1,11 @@
+# ONLY use this if you do NOT already have the smart-parking-mongodb container.
+# If you already have it, keep your own docker-compose.yml and its volume (do not delete data).
+services:
+  mongodb:
+    image: mongo:8.0
+    container_name: smart-parking-mongodb
+    ports: ["27017:27017"]
+    volumes: [mongodb_data:/data/db]
+    restart: unless-stopped
+volumes:
+  mongodb_data:

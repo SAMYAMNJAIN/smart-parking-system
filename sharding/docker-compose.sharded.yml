@@ -1,0 +1,93 @@
+# Educational MongoDB 8.0 sharded cluster for the Smart Parking project.
+#
+# Topology (reduced to fit a laptop - documented honestly in the report):
+#   cfgRS    : config-server replica set  (1 member: cfg1)
+#   shard1RS : shard 1 replica set         (1 member: shard1a)
+#   shard2RS : shard 2 replica set         (1 member: shard2a)
+#   mongos   : router, exposed on host port 27030  <- the application connects here
+#
+# Each "replica set" is a real replica set (rs.initiate was run) with one member.
+# Production would use 3 members per replica set.
+#
+# It uses DIFFERENT ports, container names and volumes than the standalone
+# smart-parking-mongodb container (27017), so both can run side by side.
+#
+# Start  : docker compose -f sharding/docker-compose.sharded.yml up -d
+# Status : docker compose -f sharding/docker-compose.sharded.yml ps
+# Stop   : docker compose -f sharding/docker-compose.sharded.yml down      (keeps data)
+
+name: smart-parking-sharded
+
+x-mongod: &mongod
+  image: mongo:8.0
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "mongosh", "--quiet", "--port", "27018", "--eval", "db.adminCommand('ping').ok"]
+    interval: 5s
+    timeout: 5s
+    retries: 30
+
+services:
+  cfg1:
+    <<: *mongod
+    container_name: sp-cfg1
+    command: mongod --configsvr --replSet cfgRS --port 27019 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--port", "27019", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    volumes: [cfg1_data:/data/db]
+
+  shard1a:
+    <<: *mongod
+    container_name: sp-shard1a
+    command: mongod --shardsvr --replSet shard1RS --port 27018 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes: [shard1_data:/data/db]
+
+  shard2a:
+    <<: *mongod
+    container_name: sp-shard2a
+    command: mongod --shardsvr --replSet shard2RS --port 27018 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes: [shard2_data:/data/db]
+
+  # One-shot job: initiate the three replica sets (idempotent)
+  init-replicasets:
+    image: mongo:8.0
+    container_name: sp-init-rs
+    depends_on:
+      cfg1: { condition: service_healthy }
+      shard1a: { condition: service_healthy }
+      shard2a: { condition: service_healthy }
+    volumes: [./scripts:/scripts:ro]
+    entrypoint: ["mongosh", "--nodb", "--quiet", "/scripts/init-replicasets.js"]
+    restart: "no"
+
+  mongos:
+    image: mongo:8.0
+    container_name: sp-mongos
+    depends_on:
+      init-replicasets: { condition: service_completed_successfully }
+    command: mongos --configdb cfgRS/cfg1:27019 --port 27017 --bind_ip_all
+    ports: ["27030:27017"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # One-shot job: register both shards with mongos (idempotent)
+  init-shards:
+    image: mongo:8.0
+    container_name: sp-init-shards
+    depends_on:
+      mongos: { condition: service_healthy }
+    volumes: [./scripts:/scripts:ro]
+    entrypoint: ["mongosh", "--host", "mongos", "--port", "27017", "--quiet", "/scripts/init-shards.js"]
+    restart: "no"
+
+volumes:
+  cfg1_data:
+  shard1_data:
+  shard2_data:

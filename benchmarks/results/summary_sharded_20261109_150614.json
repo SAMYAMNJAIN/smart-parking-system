@@ -1,0 +1,122 @@
+{
+  "architecture": "sharded",
+  "timestamp": "20261109_150614",
+  "uri": "mongodb://localhost:27030",
+  "database": "SmartParkingBench",
+  "mongodb_version": "8.0.34",
+  "shards": [
+    "shard1RS",
+    "shard2RS"
+  ],
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.10",
+    "cpu": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+    "cpu_count": 12,
+    "ram_gb": 16.8
+  },
+  "parameters": {
+    "arch": "sharded",
+    "db": "SmartParkingBench",
+    "locations": 200,
+    "slots_per_location": 50,
+    "reservations": 20000,
+    "ops": 500,
+    "runs": 5,
+    "threads": 8,
+    "insert_batch": 2000
+  },
+  "dataset": {
+    "locations": 200,
+    "slots": 10000,
+    "reservations_initial": 20000,
+    "initial_load_seconds": 1.02
+  },
+  "workloads": {
+    "insert_reservations_batch": {
+      "runs": 5,
+      "avg_ms": 154.082,
+      "median_ms": 154.082,
+      "p95_ms": 154.082,
+      "throughput_ops_s": 14214.22,
+      "errors": 0,
+      "operations_per_run": 2000
+    },
+    "point_read_by_id": {
+      "runs": 5,
+      "avg_ms": 2.926,
+      "median_ms": 2.669,
+      "p95_ms": 4.342,
+      "throughput_ops_s": 342.984,
+      "errors": 0,
+      "operations_per_run": 500,
+      "shards_contacted": 2,
+      "top_stage": "SHARD_MERGE"
+    },
+    "point_read_by_shard_key": {
+      "runs": 5,
+      "avg_ms": 3.218,
+      "median_ms": 2.94,
+      "p95_ms": 4.949,
+      "throughput_ops_s": 311.3,
+      "errors": 0,
+      "operations_per_run": 500,
+      "shards_contacted": 1,
+      "top_stage": "SINGLE_SHARD"
+    },
+    "availability_by_parking": {
+      "runs": 5,
+      "avg_ms": 3.763,
+      "median_ms": 3.475,
+      "p95_ms": 5.303,
+      "throughput_ops_s": 266.534,
+      "errors": 0,
+      "operations_per_run": 500,
+      "shards_contacted": 1,
+      "top_stage": "SINGLE_SHARD"
+    },
+    "geospatial_nearby_5km": {
+      "runs": 5,
+      "avg_ms": 5.089,
+      "median_ms": 4.702,
+      "p95_ms": 7.723,
+      "throughput_ops_s": 197.38,
+      "errors": 0,
+      "operations_per_run": 500,
+      "shards_contacted": 1,
+      "top_stage": "SINGLE_SHARD"
+    },
+    "reservation_conflict_check": {
+      "runs": 5,
+      "avg_ms": 3.124,
+      "median_ms": 2.901,
+      "p95_ms": 4.615,
+      "throughput_ops_s": 320.664,
+      "errors": 0,
+      "operations_per_run": 500,
+      "shards_contacted": 1,
+      "top_stage": "SINGLE_SHARD"
+    },
+    "reservation_history_by_user": {
+      "runs": 5,
+      "avg_ms": 3.907,
+      "median_ms": 3.623,
+      "p95_ms": 5.305,
+      "throughput_ops_s": 257.308,
+      "errors": 0,
+      "operations_per_run": 500,
+      "shards_contacted": 2,
+      "top_stage": "SHARD_MERGE_SORT"
+    },
+    "concurrent_mixed_8_threads": {
+      "runs": 5,
+      "avg_ms": 9.241,
+      "median_ms": 8.709,
+      "p95_ms": 13.732,
+      "throughput_ops_s": 849.314,
+      "errors": 0,
+      "operations_per_run": 1000
+    }
+  },
+  "raw_file": "raw_sharded_20261109_150614.csv"
+}
